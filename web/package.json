@@ -1,0 +1,14 @@
+{
+  "name": "bgi-dashboard",
+  "version": "0.1.0",
+  "description": "苦瓜指数 Web 仪表盘",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mysql2": "^3.9.0",
+    "ejs": "^3.1.9"
+  }
+}

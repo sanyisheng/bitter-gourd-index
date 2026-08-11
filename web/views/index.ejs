@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🥒 苦瓜指数 - 仪表盘</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+      color: #eee; min-height: 100vh;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 30px 20px; }
+    h1 { text-align: center; font-size: 2.2em; margin-bottom: 8px; }
+    .subtitle { text-align: center; color: #888; margin-bottom: 30px; font-size: 0.95em; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 30px; }
+    .card {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 18px; text-align: center;
+      backdrop-filter: blur(10px); transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-3px); }
+    .card .value { font-size: 2em; font-weight: bold; }
+    .card .label { font-size: 0.85em; color: #999; margin-top: 4px; }
+    .red .value { color: #e74c3c; } .green .value { color: #2ecc71; }
+    .yellow .value { color: #f1c40f; } .blue .value { color: #3498db; }
+
+    .section { margin-bottom: 28px; }
+    .section h2 { font-size: 1.2em; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+
+    .bar-row { display: flex; align-items: center; margin: 8px 0; gap: 10px; }
+    .bar-label { width: 90px; text-align: right; font-size: 0.9em; color: #bbb; }
+    .bar-track { flex: 1; height: 22px; background: rgba(255,255,255,0.06); border-radius: 11px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 11px; transition: width 0.8s ease; }
+    .bar-val { width: 45px; font-size: 0.9em; font-weight: bold; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+    th { text-align: left; padding: 10px 8px; border-bottom: 2px solid rgba(255,255,255,0.15); color: #aaa; font-weight: 600; }
+    td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.8em; font-weight: bold; }
+    .badge-low { background: #27ae60; color: #fff; }
+    .badge-mid { background: #f39c12; color: #fff; }
+    .badge-high { background: #e74c3c; color: #fff; }
+    .badge-dead { background: #2c2c2c; color: #e74c3c; }
+
+    footer { text-align: center; color: #555; font-size: 0.8em; margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.05); }
+
+    .predict-box {
+      background: linear-gradient(135deg, rgba(231,76,60,0.15), rgba(241,196,15,0.1));
+      border: 1px solid rgba(231,76,60,0.3); border-radius: 12px; padding: 20px; text-align: center;
+    }
+    .predict-box .big { font-size: 3em; font-weight: bold; color: #e74c3c; }
+    .predict-box .hint { color: #f1c40f; margin-top: 6px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🥒 苦瓜指数</h1>
+  <p class="subtitle">Bitter-Gourd Index — 打工人苦逼量化仪表盘 | 共 <%= totalRecords %> 条记录</p>
+
+  <!-- 统计卡片 -->
+  <div class="cards">
+    <div class="card yellow">
+      <div class="value"><%= avgTotal %></div>
+      <div class="label">📊 平均苦瓜值 /50</div>
+    </div>
+    <div class="card red">
+      <div class="value"><%= maxTotal %></div>
+      <div class="label">🔴 最高苦瓜值</div>
+    </div>
+    <div class="card green">
+      <div class="value"><%= minTotal %></div>
+      <div class="label">🟢 最低苦瓜值</div>
+    </div>
+    <div class="card blue">
+      <div class="value"><%= totalRecords %></div>
+      <div class="label">📅 记录天数</div>
+    </div>
+  </div>
+
+  <!-- 苦源分布条 -->
+  <div class="section">
+    <h2>🎯 苦源分布</h2>
+    <% dimAvgs.forEach(function(d) { %>
+    <div class="bar-row">
+      <span class="bar-label"><%= d.label %></span>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: <%= d.value * 10 %>%; background: hsl(<%= 10 + dimAvgs.indexOf(d) * 40 %>, 70%, 50%);"></div>
+      </div>
+      <span class="bar-val"><%= d.value %> /10</span>
+    </div>
+    <% }) %>
+  </div>
+
+  <!-- 明日预测 -->
+  <div class="section">
+    <h2>🔮 明日苦瓜预测</h2>
+    <div class="predict-box">
+      <div class="big"><%= recentAvg.toFixed(1) %></div>
+      <div class="hint">
+        基于近7日均值 —
+        <% if (recentAvg <= 10) { %>🟢 明天应该不错<% } %>
+        <% else if (recentAvg <= 20) { %>🟡 小有波澜<% } %>
+        <% else if (recentAvg <= 30) { %>🟠 做好心理准备<% } %>
+        <% else if (recentAvg <= 40) { %>🔴 建议请假<% } %>
+        <% else { %>💀 建议离职<% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- 历史记录表 -->
+  <div class="section">
+    <h2>📋 历史苦瓜记录</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>日期</th><th>加班</th><th>会议</th><th>通勤</th><th>老板</th><th>需求变更</th><th>总分</th><th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% records.reverse().forEach(function(r) {
+          var total = r.overtime + r.meeting + r.commute + r.boss + r.req_change;
+          var badge = total <= 10 ? 'badge-low' : total <= 30 ? 'badge-mid' : total <= 40 ? 'badge-high' : 'badge-dead';
+        %>
+        <tr>
+          <td><%= r.record_date.toISOString().split('T')[0] %></td>
+          <td><%= r.overtime %></td><td><%= r.meeting %></td><td><%= r.commute %></td>
+          <td><%= r.boss %></td><td><%= r.req_change %></td>
+          <td><span class="badge <%= badge %>"><%= total %></span></td>
+          <td style="color:#888"><%= r.note || '' %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>🥒 Bitter-Gourd Index v0.1.0 | Powered by Python + MySQL + Node.js + ☕ Java</footer>
+</div>
+</body>
+</html>

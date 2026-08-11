@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+.conda/
+*.egg-info/
+dist/
+target/
+*.class
+*.jar
+*.png
+.env
+.DS_Store
